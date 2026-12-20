@@ -1,0 +1,11 @@
+{{head}}
+<main class="docs">
+<div class="kicker"><i data-icon="ShieldCheck"></i> Watchtower {{version}}</div><h1>Your monitoring data</h1>
+<p>The Chrome extension stores monitored URLs, CSS selectors, text snapshots, check times, settings and change history inside your local Chrome profile. Watchtower has no account system or cloud sync.</p>
+<h2>Website connection</h2><p>When you pair a website, Watchtower remembers that HTTPS origin. It loads a small local script there to enable four shortcuts. The site can detect the connection. A click can open the dashboard, new monitor form, activity or settings. The connection cannot return saved text, list monitors, start checks, grant permissions, create monitors or delete data.</p>
+<p>The website serves static files without third-party scripts or analytics. Like any hosting provider, Cloudflare processes network requests such as your IP address and requested path. The demo uses fictional content and browser storage, separately from your extension. You can reset it in the demo settings.</p>
+<h2>Website checks</h2><p>In Public page mode, the destination receives a GET request to your chosen URL. No cookies or referrer are sent. In Open tab mode, Watchtower reads the section on the loaded page. That page may still make its own requests. Alerts can show the monitor name on your lock screen.</p>
+<h2>Access and deletion</h2><p>The picker runs when you request it. Repeated checks require site access for the target hostname. Only pair websites you trust. Disconnect from the popup on the paired site. If you also monitor pages on that hostname, access remains available for those checks. You can review it in Chrome’s extension settings.</p>
+<p>Delete a monitor to remove its snapshots and history. Clear history keeps current snapshots. Exported JSON contains saved text and URLs and remains on your computer until you delete it. Avoid selecting sensitive information or URLs containing tokens.</p>
+<a class="textlink" href="{{repo}}/blob/main/PRIVACY.md">Full permissions list <i data-icon="ArrowUpRight"></i></a>
+</main>{{foot}}

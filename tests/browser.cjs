@@ -1,0 +1,140 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const path=require('node:path'),fs=require('node:fs');
+const {pathToFileURL}=require('node:url');
+const root=path.resolve(__dirname,'..');
+const url=relative=>pathToFileURL(path.join(root,relative)).href;
+const src=name=>path.join(root,'extension',name);
+const source=name=>fs.readFileSync(src(name),'utf8');
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM || undefined});
+  try{
+    const p=await browser.newPage({viewport:{width:1366,height:850}});
+    p.setDefaultTimeout(4000);
+    const errors=[],network=[];
+    p.on('pageerror',e=>errors.push(String(e)));
+    p.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url())});
+    await p.goto(url('dist/LKNZMZD-Watchtower-1.1.0-Demo.html'));
+    const click=async text=>p.getByRole('button',{name:text,exact:true}).first().click();
+    const modalClick=async text=>p.locator('dialog').getByRole('button',{name:text,exact:true}).click();
+    const n=()=>p.locator('.row.item').count();
+    await p.waitForSelector('.row.item');
+    assert.equal(await n(),7);
+    for(const width of [320,360,390,540,680,820,1024,1440]){
+      await p.setViewportSize({width,height:900});
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'layout overflow at '+width);
+    }
+    await p.locator('#search').fill('Berlin');assert.equal(await n(),2);
+    await p.locator('#search').fill('');await p.selectOption('[name=filter]','Paused');assert.equal(await n(),1);
+    await click('Resume City announcements');assert.equal(await n(),0);
+    await click('Clear filters');await click('Pause City announcements');
+    await p.selectOption('[name=sort]','Most changes');
+    await p.locator('.row.item .name').first().click();
+    await modalClick('Check now');await p.waitForSelector('dialog .note');
+    assert.match(await p.locator('dialog .note').textContent(),/Change detected/);
+    await modalClick('Mark all read');await modalClick('Close');
+    await click('Check all');await p.waitForSelector('#toast');await p.waitForTimeout(500);
+    await click('Activity');assert.ok(await p.locator('.entry').count()>=10);
+    await click('Mark all read');assert.ok(await p.locator('[data-act=seenAll]').isDisabled());
+    await click('Monitors');await click('New monitor');
+    await p.fill('input[name=name]','<i>Demo</i>');await p.fill('input[name=url]','https://shop.example/#test');
+    await p.selectOption('[name=group]','Shopping');
+    await p.fill('input[name=selector]','[');await modalClick('Start monitoring');await p.waitForSelector('#form-error:not([hidden])');
+    await p.fill('input[name=selector]','#stock');await modalClick('Start monitoring');
+    assert.equal(await n(),8);assert.equal(await p.locator('.title i').count(),0);
+    await p.locator('#search').fill('shop.example');await p.locator('[data-act=menu]').click();
+    await click('Edit monitor');await p.fill('input[name=name]','New title');
+    await modalClick('Save changes');await p.reload();await p.waitForSelector('.row.item');assert.equal(await n(),8);
+    await p.locator('#search').fill('New title');
+    await p.locator('.row .name').first().click();await modalClick('Delete monitor');await modalClick('Delete monitor');
+    await click('Clear filters');assert.equal(await n(),7);
+    await click('Settings');
+    await p.locator('[name=desktop]').uncheck();await p.selectOption('[name=keep]','3');
+    await click('Save settings');await p.waitForSelector('#toast');
+    assert.ok(!await p.locator('[name=desktop]').isChecked());
+    const [download]=await Promise.all([p.waitForEvent('download'),click('Export JSON')]);
+    const data=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
+    assert.equal(data.demo,true);assert.equal(data.settings.desktop,false);
+    assert.ok(data.monitors.every(m=>m.events.length<=3));
+    await click('Clear history');await modalClick('Clear history');
+    await click('Activity');await p.getByText('No changes yet').waitFor();
+    await click('Settings');await click('Reset demo');await modalClick('Reset demo');
+    await click('Monitors');assert.equal(await n(),7);
+    await p.setViewportSize({width:360,height:720});await p.locator('.row.item .name').first().click();
+    assert.equal(await p.evaluate(()=>document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth),true);
+    await modalClick('Close');await click('New monitor');await modalClick('Cancel');
+    assert.deepEqual(network,[]);assert.deepEqual(errors,[]);
+    console.log('PASS Offline UI, alerts, simulated checks, persistence, search, history, settings, export and eight widths');
+    const page=await browser.newPage();page.setDefaultTimeout(3500);
+    page.on('pageerror',e=>errors.push(String(e)));
+    await page.setContent('<html><body><main><div id="inventory"><a href="#link" id="stock">Out of stock</a><p>Shipping next week</p></div><div class="other">News</div><div class="other">More</div></main></body></html>');
+    await page.evaluate(()=>{
+      window.chrome={runtime:{sendMessage:async q=>{window.picked=q;return {}}}};
+      const actual=Element.prototype.attachShadow;
+      Element.prototype.attachShadow=function(options){return window.testShadow=actual.call(this,options)};
+    });
+    await page.addScriptTag({path:src('read.js')});
+    await page.addScriptTag({path:src('picker.js')});
+    await page.click('#stock');
+    assert.equal(await page.evaluate(()=>location.hash),'');
+    assert.match(await page.evaluate(()=>testShadow.getElementById('msg').textContent),/Out of stock/);
+    const ui=async id=>{
+      const pos=await page.evaluate(id=>{const box=testShadow.getElementById(id).getBoundingClientRect();return [box.x+box.width/2,box.y+box.height/2]},id);
+      await page.mouse.click(...pos);
+    };
+    await ui('parent');await ui('use');
+    await page.waitForFunction(()=>window.picked);
+    assert.equal(await page.evaluate(()=>picked.selector),'#inventory');
+    assert.equal(await page.evaluate(()=>picked.text),'Out of stock Shipping next week');
+    assert.equal(await page.evaluate(()=>testShadow.host.isConnected),false);
+    await page.addScriptTag({path:src('picker.js')});await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(()=>testShadow.host.isConnected),false);
+    console.log('PASS Visual picker, click interception, widening, selection handoff, Escape and cleanup');
+    await page.evaluate(()=>{window.chrome.runtime={id:'wt',onMessage:{addListener:fn=>window.parseListener=fn}}});
+    await page.addScriptTag({path:src('parse.js')});
+    const parse=(selector,html)=>page.evaluate(({selector,html})=>{
+      let value;parseListener({target:'parser',selector,html},{id:'wt'},r=>value=r);return value;
+    },{selector,html});
+    const html='<div id="price">New <b>€799</b> <span hidden>DECOY</span><style>body{}</style><input value="123"><textarea>private</textarea><span contenteditable>private</span><script>window.injected=true</script></div><div>More</div>';
+    assert.deepEqual(await parse('#price',html),{text:'New €799'});
+    assert.equal(await page.evaluate(()=>!!window.injected),false);
+    assert.match((await parse('div',html)).error,/Several/);
+    assert.match((await parse('#unknown',html)).error,/missing/);
+    assert.match((await parse('[',html)).error,/Invalid/);
+    console.log('PASS Detached HTML parser, ignored fields, ambiguous, missing and invalid selectors');
+    const extension=await browser.newPage();extension.setDefaultTimeout(4000);
+    extension.on('pageerror',e=>errors.push(String(e)));
+    await extension.addInitScript(()=>{
+      window.chrome={storage:{onChanged:{addListener(){}}},permissions:{request:async q=>{window.perm=q;return true}},runtime:{sendMessage:async q=>{
+        if(q.action==='state')return {data:{settings:{interval:30,keep:12,badge:true,desktop:true},monitors:window.saved?[window.saved]:[]}};
+        if(q.action==='draft')return {data:{name:'Real page test',url:'https://site.example/page',selector:'#count',value:'2 items'}};
+        if(q.action==='add'){window.saved={id:'m',...q.input,events:[],value:q.expected,checked:Date.now(),success:Date.now()};return {data:'m'}}
+      }}};
+    });
+    await extension.goto(url('extension/index.html')+'#draft-123');
+    await extension.waitForSelector('#editor');
+    assert.equal(await extension.locator('[name=url]').inputValue(),'https://site.example/page');
+    await extension.locator('button[type=submit]').click();await extension.waitForSelector('.row.item');
+    assert.deepEqual(await extension.evaluate(()=>window.perm.origins),['https://site.example/*']);
+    assert.equal(await extension.evaluate(()=>window.saved.value),'2 items');
+    assert.deepEqual(errors,[]);
+    console.log('PASS Packaged dashboard with stub Chrome APIs, draft to site permission and baseline');
+    const popup=await browser.newPage({viewport:{width:374,height:540}});
+    popup.setDefaultTimeout(4000);
+    popup.on('pageerror',e=>errors.push(String(e)));
+    await popup.addInitScript(()=>{
+      window.chrome={runtime:{sendMessage:async()=>({data:{monitors:[]}})},tabs:{query:async()=>[{id:123,url:'https://test.example/'}]},
+        scripting:{executeScript:async q=>{window.inject=q}}};
+      window.close=()=>{};
+    });
+    await popup.goto(url('extension/popup.html'));
+    await popup.click('#pick');
+    assert.deepEqual(await popup.evaluate(()=>window.inject),{target:{tabId:123},files:['read.js','picker.js']});
+    assert.equal(await popup.evaluate(()=>document.body.scrollWidth),374);
+    const fixture=require('../tools/test-site.cjs');
+    await page.setContent(fixture(false));
+    await page.click('#toggle');assert.equal(await page.textContent('#stock'),'In stock');
+    await page.setContent(fixture(true));assert.equal(await page.textContent('#stock'),'In stock');
+    assert.deepEqual(errors,[]);
+    console.log('PASS Popup injection request with stub Chrome APIs and local test page');
+  }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Watchtower</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body{width:374px;background:white}
+.topbar{padding:18px 19px;display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:18px}.brand img{width:35px;height:35px}
+#counts{background:#082f35 url("coast.svg") right -15px center/auto 100% no-repeat;color:#fff;padding:19px;border-radius:12px;margin:0 16px}
+#counts b{display:block;font-size:23px;line-height:1.35;font-weight:620;letter-spacing:-.03em}
+#counts span{color:#c6eee2;font-size:12px}
+main{padding:18px;display:grid;gap:14px}
+#pairinfo{margin-bottom:8px;overflow-wrap:anywhere}#site{font-size:13px;font-weight:600;max-width:330px}
+#target{border:1px solid var(--line);border-radius:11px;padding:14px;background:#f9fbfb}
+#target .hint{font-size:12px;margin:6px 0 11px}
+.btn{width:100%}
+</style></head>
+<body>
+<div class="topbar"><div class="brand"><img src="icons/mark.svg" alt=""><span><small>LKNZMZD</small>Watchtower</span></div><button id="settings" class="iBtn" aria-label="Settings"></button></div>
+<div id="counts"><b id="active">Monitors</b><span id="changes">Loading…</span></div>
+<main><div id="target"><div class="cut" id="site">Current page</div>
+<p class="hint" id="instruction">Click a text section to preview it. Press Esc to exit.</p>
+<button id="pick" class="btn primary" disabled>Select section</button></div>
+<div id="pairing" hidden><p id="pairinfo" class="hint"></p><button class="btn primary" id="pair"></button></div><button class="btn" id="dashboard">Open dashboard</button><div class="errorbox" role="alert" hidden id="error"></div></main>
+<script src="core.js"></script><script src="icons.js"></script><script src="popup.js"></script></body></html>

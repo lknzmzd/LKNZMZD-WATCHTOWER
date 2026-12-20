@@ -1,0 +1,23 @@
+{{head}}
+<main class="docs">
+<div class="kicker"><i data-icon="BookOpen"></i> Watchtower {{version}}</div>
+<h1>Install and connect</h1>
+<p>Watchtower checks selected text in Chrome. This website provides downloads, examples and shortcuts to your local dashboard.</p>
+<div class="buttons"><a class="btn main" href="../downloads/Watchtower-Chrome.zip" download data-download>Download for Chrome</a><a href="../demo/" class="btn outline">Explore the demo</a></div>
+<h2>1. Install the extension</h2>
+<ol><li>Download and extract the ZIP on your computer. Keep this folder in a permanent location.</li><li>Open <code>chrome://extensions</code> in desktop Chrome 116 or later and enable <strong>Developer mode</strong>.</li><li>Select <strong>Load unpacked</strong> and choose the extracted folder containing <code>manifest.json</code>. Pin Watchtower to the toolbar.</li></ol>
+<p class="note"><strong>Updating from version 1.0?</strong> Export a reference copy from Settings first. Replace the extension files inside the original folder, then click Reload in Chrome. Keep the same path and profile. Uninstalling clears your monitor data. JSON exports cannot be imported.</p>
+<h2>2. Connect this website</h2>
+<p>Open the deployed HTTPS website in the same Chrome profile. Click the Watchtower icon in your toolbar. Check the hostname, then select <strong>Connect this website</strong> and approve site access. The website will show dashboard shortcuts. Each shortcut opens a local extension tab.</p>
+<div class="buttons offline"><button data-connect class="btn main">Connect extension</button></div>
+<div class="buttons online"><button data-watchtower="dashboard" class="btn main">Open dashboard</button><button data-watchtower="new" class="btn outline">New monitor</button><button data-watchtower="activity" class="btn outline">Activity</button><button data-watchtower="settings" class="btn outline">Settings</button></div>
+<p>You can pair one site at a time. Open the extension popup on that site and choose <strong>Disconnect website</strong> to remove the link. If the site becomes unavailable, revoke its access in Chrome or pair a replacement. For an older open tab, refresh once after changing the connection.</p>
+<h2>3. Choose a section to watch</h2>
+<p>Visit the target website. In Watchtower, click <strong>Select section</strong>. Click a piece of text and preview it. Use <strong>Widen</strong> to include adjacent items or <strong>Reselect</strong> to try again. Click <strong>Continue</strong>, choose the check method and frequency, then <strong>Start monitoring</strong>. Approve the target website when prompted.</p>
+<table><tr><th>Public page</th><td>Downloads the server HTML without cookies. You can close the source tab. Use its final URL because redirects are rejected.</td></tr><tr><th>Open tab</th><td>Reads a loaded tab at the exact URL. For signed-in or live pages, keep that tab open. Watchtower does not refresh it.</td></tr></table>
+<h2>4. Review the first change</h2>
+<p>Open the dashboard and select a monitor to inspect the first snapshot. Use <strong>Check now</strong> for an immediate comparison. Desktop alerts, the toolbar badge and Activity show new changes. Monitor failures preserve your last successful text. Use Settings to test notifications, adjust history length or export JSON.</p>
+<h2>Limits and troubleshooting</h2>
+<ul><li>Chrome must be running. Checks can be delayed while your computer sleeps. The website does not run checks in the cloud.</li><li>Use a stable container such as the entire list or stock label. Changes to images, frames and editable fields are excluded. Empty or ambiguous results are treated as errors.</li><li>Public responses are limited to 3 MiB and 18 seconds. Selected text must fit in 6,000 bytes after normalization and JSON encoding.</li><li>Keep up to 30 monitors and 3, 6 or 12 changes per monitor.</li><li>Pairing requires HTTPS on the standard port. Check that the extension is enabled and allowed on this site. Reload after restoring site access.</li></ul>
+<a class="textlink" href="../privacy/">Read the privacy guide <i data-icon="ArrowRight"></i></a>
+</main>{{foot}}

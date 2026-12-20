@@ -1,0 +1,61 @@
+{{head}}
+<main>
+<section class="hero">
+  <div class="scene" aria-hidden="true"></div>
+  <div class="container intro">
+    <div class="copy">
+      <div class="kicker"><i data-icon="Radio"></i> Website change monitor</div>
+      <h1>Keep an eye<br>on <em>the web.</em></h1>
+      <p>Pick a section of any web page. Watchtower checks it on your schedule and alerts you when the text changes.</p>
+      <div class="buttons offline">
+        <a class="btn main" href="downloads/Watchtower-Chrome.zip" download data-download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4.3"/><path d="M12 7.7h9M8.2 14l-4.4-7.7m12 7.8-4.6 7.8"/></svg>Download for Chrome</a>
+        <a class="btn outline" href="demo/"><i data-icon="CirclePlay"></i>Try the demo</a>
+      </div>
+      <div class="buttons online">
+        <button class="btn main" data-watchtower="new"><i data-icon="Plus"></i>New monitor</button>
+        <button class="btn outline" data-watchtower="activity"><i data-icon="History"></i>View activity</button>
+      </div>
+      <div class="benefits"><span><i data-icon="ShieldCheck"></i> Stored locally</span><span><i data-icon="Check"></i> No account required</span></div>
+    </div>
+    <a class="alert" href="#use-cases" aria-label="Example alert for Berlin apartments. Explore use cases">
+      <span class="stamp"><i data-icon="BellRing"></i></span>
+      <span><b>Change detected</b><span>2 new apartments in Berlin</span></span>
+      <small>Now</small>
+    </a>
+  </div>
+</section>
+<section class="cases container" id="use-cases">
+  <div class="eyebrow">Use cases</div><h2>What would you like to watch?</h2>
+  <div class="choices" aria-label="Monitoring examples">
+    <button data-example="0" aria-pressed="true"><i data-icon="Building2"></i>Apartments</button>
+    <button data-example="1" aria-pressed="false"><i data-icon="BriefcaseBusiness"></i>Job openings</button>
+    <button data-example="2" aria-pressed="false"><i data-icon="ShoppingBag"></i>Product stock</button>
+    <button data-example="3" aria-pressed="false"><i data-icon="Layers"></i>Competitor prices</button>
+    <button data-example="4" aria-pressed="false"><i data-icon="Megaphone"></i>Announcements</button>
+  </div>
+  <div class="example" aria-live="polite">
+    <div><small>Example monitor</small><h3 id="caseName">Apartments in Berlin</h3><p id="caseCopy">Watch the results count on a filtered apartment search. Get a heads-up when more homes fit your budget.</p>
+    <a class="textlink" href="demo/">Explore the demo dashboard <i data-icon="ArrowRight"></i></a></div>
+    <div class="compare"><div class="checkTime"><i data-icon="Clock3"></i><span id="caseTime">Every 15 min</span></div>
+    <div class="was"><b>Before</b><span id="before">12 apartments under €1,400</span></div>
+    <div class="now"><b>After</b><span id="after">14 apartments under €1,400</span></div></div>
+  </div>
+</section>
+<section class="how" id="how-it-works"><div class="container">
+  <div class="eyebrow">How it works</div><h2>From a click to a change alert</h2>
+  <div class="steps">
+    <article><span class="stamp"><i data-icon="MousePointerClick"></i></span><h3>Pick your section</h3><p>Open Watchtower on a page and click the text you want to follow. Check the preview and widen it if needed.</p></article>
+    <article><span class="stamp"><i data-icon="Clock3"></i></span><h3>Set a schedule</h3><p>Choose an interval from five minutes to a day. Keep Chrome running. For pages that update in place, use Open tab mode.</p></article>
+    <article><span class="stamp"><i data-icon="Bell"></i></span><h3>See what changed</h3><p>Open a desktop alert to compare the previous text with the latest version. Snapshots stay in your Chrome profile.</p></article>
+  </div>
+  <a class="btn outline" href="guide/"><i data-icon="BookOpen"></i>Read the setup guide</a>
+</div></section>
+<section class="container connect"><div><div class="eyebrow">Your extension</div>
+  <h2 class="offline">Already have Watchtower?</h2><h2 class="online">This website is connected.</h2>
+  <p class="offline">Pair this site once to open the dashboard directly from this page.</p>
+  <p class="online">Use these shortcuts to manage your monitors in Chrome.</p></div>
+  <button class="btn main offline" data-connect><i data-icon="Plug"></i>Connect extension</button>
+  <div class="buttons online"><button data-watchtower="dashboard" class="btn main">Open dashboard</button><button data-watchtower="settings" class="btn outline">Settings</button></div>
+</section>
+</main>
+{{foot}}

@@ -1,0 +1,14 @@
+{{head}}
+<main class="docs"><div class="kicker"><i data-icon="Cloud"></i> Deployment guide</div>
+<h1>Deploy on Cloudflare</h1>
+<p>Serve Watchtower as a static site using Cloudflare Workers. The build includes the website, help pages, demo and the Chrome download. All monitoring stays inside Chrome.</p>
+<div class="buttons"><a class="btn main" href="https://dash.cloudflare.com/?to=/:account/workers-and-pages">Open Workers &amp; Pages</a><a class="btn outline" href="{{repo}}">GitHub repository</a></div>
+<h2>Connect your existing repository</h2>
+<ol><li>In Workers &amp; Pages, choose <strong>Create application</strong> and select GitHub. If prompted, allow Cloudflare access to the Watchtower repository.</li><li>Import <a href="{{repo}}">lknzmzd/LKNZMZD-WATCHTOWER</a>. Use the production settings below.</li><li>Choose <strong>Save and Deploy</strong>. Open the HTTPS address in the successful deployment. Future pushes to main can publish updates automatically.</li></ol>
+<table><tr><th>Worker name</th><td><code>lknzmzd-watchtower</code></td></tr><tr><th>Production branch</th><td><code>main</code></td></tr><tr><th>Root</th><td>Repository root</td></tr><tr><th>Build command</th><td>Leave blank. Wrangler runs <code>node tools/site.cjs</code> before deployment.</td></tr><tr><th>Deploy command</th><td><code>npx wrangler@4.176.0 deploy</code></td></tr><tr><th>Static directory</th><td><code>public</code>, set in <code>wrangler.jsonc</code></td></tr><tr><th>Node runtime</th><td>22 or newer</td></tr></table>
+<p class="note">If you already have a Worker with this name, verify its purpose before deploying. To connect an existing Watchtower Worker, open Settings → Builds → Connect.</p>
+<h2>Confirm the release</h2><p>Check <a href="../version.json">version.json</a> for version {{version}}. Open the demo, download the Chrome ZIP, install it and follow the <a href="../guide/">pairing guide</a>. Test each shortcut. The paired origin is exact. Pair again if you move to a custom domain.</p>
+<h2>Optional custom hostname</h2><p>Once the site works, add an available hostname from a Cloudflare-managed zone under Worker Settings → Domains &amp; Routes. Confirm no existing service uses that name. Keep the default HTTPS address until the new certificate is ready.</p>
+<h2>Cloudflare Pages alternative</h2><p>For a Pages project use <code>node tools/site.cjs</code> and the output directory <code>public</code>. For an existing direct-upload project upload the contents of the prebuilt Cloudflare ZIP. Choose a single deployment method for production.</p>
+<p><a href="{{repo}}/blob/main/CLOUDFLARE.md">Deployment, verification and rollback</a> · <a href="https://developers.cloudflare.com/workers/ci-cd/builds/">Official Workers Builds documentation</a></p>
+</main>{{foot}}
