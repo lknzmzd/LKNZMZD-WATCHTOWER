@@ -142,3 +142,23 @@ dialog .buttons{margin-top:20px}.titleRow{justify-content:space-between;gap:10px
 }
 @media(max-width:395px){.tools .btn{font-size:11px;padding:6px}.copy .btn{font-size:12px;padding:11px 10px}.benefits{font-size:11px}.brand img{width:30px}.brand{font-size:15px}.tools{gap:10px}.alert{bottom:4%}.intro{padding-top:28px}.footnav{gap:12px}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
+.connection{display:inline-flex;align-items:center;gap:7px;color:var(--sea);font-size:13px;font-weight:600}
+.connection:before{content:'';width:8px;height:8px;border-radius:50%;background:#008664;box-shadow:0 0 0 4px #00866418}
+@media(min-width:961px) and (max-width:1180px){
+  .tools .connection{font-size:0;gap:0}
+  .bar,nav,.tools{gap:16px}
+}
+@media(max-width:760px){
+  .tools .connection{font-size:0;gap:0}
+  .tools .btn,#menu,.choices button,.titleRow button{min-height:44px}
+  #menu,.titleRow button{min-width:44px;align-items:center;justify-content:center}
+  dialog{max-height:88dvh;overflow-y:auto}
+  .docs .buttons .btn{white-space:normal;text-align:center}
+}
+@media(max-width:460px){
+  .tools{gap:7px}
+  .bar{gap:3px}
+  .tools .btn svg{display:none}
+  .hero .buttons>.btn{width:100%;max-width:340px}
+  .docs .buttons>.btn{width:100%}
+}

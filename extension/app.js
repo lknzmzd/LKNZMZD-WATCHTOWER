@@ -27,7 +27,7 @@ const select=(key,values,v,label,ic='')=>`<span class="select ${key}">${ic?I(ic,
 }).join('')}</select>${I('ChevronDown',15)}</span>`;
 const freq=v=>select('interval',WT.intervals.map(n=>[n,cadence(n)]),v,'Check interval');
 const sw=(key,label,v,info='')=>`<label class="toggle"><span>${label}${info?`<span class="hint">${info}</span>`:''}</span><input name="${key}" type="checkbox" role="switch" ${v?'checked':''}></label>`;
-let s,tab='Monitors',search='',filter='All statuses',sort='Default order',logFilter='All changes',detailId='',timer,openedBy,isBusy=false;
+let s,tab='Monitors',search='',filter='All statuses',sort='Default order',logFilter='All changes',logGroup='',logDays='0',detailId='',timer,openedBy,isBusy=false;
 async function request(action,data={}){
   if(demo)return simulator({action,...data});
   const result=await chrome.runtime.sendMessage({action,...data});
@@ -62,7 +62,7 @@ function renderTop(){
     <div class="right">${btn('help',demo?'FlaskConical':'HardDrive',demo?'Demo mode':'Local mode','pill')}<span class="sep"></span>
     ${ib('help','CircleHelp','How Watchtower works','',20)}
     <button class="iBtn" data-act="alerts" title="${unread} unread changes" aria-label="${unread} unread changes">${I('Bell',20)}${unread?'<span class="dot"></span>':''}</button></div>`;
-  $('#foot').textContent=demo?'Offline demo · Sample data only · Checks are simulated':'LKNZMZD Watchtower 1.1.0 · Stored in this Chrome profile';
+  $('#foot').textContent=demo?'Offline demo · Sample data only · Checks are simulated':`LKNZMZD Watchtower ${chrome.runtime.getManifest?.().version||''} · Stored in this Chrome profile`;
 }
 function chart(m){
   const now=new Date(),ticks=Array.from({length:7},(_,i)=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-6+i).getTime());
@@ -100,8 +100,8 @@ function rows(){
 function searchbox(what){return `<label class="search">${I('Search',18)}<input type="search" aria-label="Search ${what}" id="search" placeholder="Search ${what}…" value="${esc(search)}"></label>`}
 function overview(){
   const active=s.monitors.filter(m=>!m.paused&&!m.error).length, paused=s.monitors.filter(m=>m.paused).length;
-  const stats=[['Radio','Active monitors',active],['Bell','Unread changes',WT.unread(s)],['CirclePause','Paused',paused]];
-  return `<section aria-label="Monitoring overview" class="overview">${stats.map(([ic,k,v])=>`<div class="stat"><span class="statlabel">${I(ic,19)}${k}</span><b>${v}</b></div>`).join('')}</section>`;
+  const stats=[['Radio','Active monitors',active,'Active'],['Bell','Unread changes',WT.unread(s),'Unread'],['CirclePause','Paused',paused,'Paused']];
+  return `<section aria-label="Monitoring overview" class="overview">${stats.map(([ic,k,v,value])=>`<button class="stat" data-act="stat" data-value="${value}" aria-pressed="${filter===value}"><span class="statlabel">${I(ic,19)}${k}</span><b>${v}</b></button>`).join('')}</section>`;
 }
 function render(){
   renderTop();
@@ -109,7 +109,7 @@ function render(){
   if(tab==='Monitors'){
     const errors=s.monitors.filter(m=>m.error&&!m.paused).length;
     main.innerHTML=`<div class="heading"><h1>Monitors</h1><div class="actions">${btn('all','RefreshCw',isBusy?'Checking…':'Check all','btn',!can||isBusy?'disabled':'')}${btn('add','Plus','New monitor','btn primary')}</div></div>
-      ${overview()}${errors?`<div class="errorbox between" style="margin-top:16px">${count(errors,'monitor')} ${errors===1?'needs':'need'} attention. ${btn('errors','','Review','link')}</div>`:''}
+      ${overview()}${errors?`<div class="errorbox between" style="margin-top:16px">${count(errors,'monitor')} ${errors===1?'needs':'need'} attention. <div class="actions">${btn('errors','','Review','link')}${demo?'':btn('retry','RefreshCw','Retry failed','btn small',isBusy?'disabled':'')}</div></div>`:''}
       <section class="panel monitors" aria-label="Your monitors">
       <div class="tools">${searchbox('monitors')}<div class="actions">${select('filter',['All statuses','Active','Paused','Needs attention','Unread'],filter,'Filter by status','ListFilter')}${select('sort',['Default order','Newest first','Name A–Z','Most changes','Last checked'],sort,'Sort monitors','ArrowUpDown')}</div></div>
       <div id="results">${rows()}</div></section>`;
@@ -126,12 +126,30 @@ function entry(m,e,full=true){
     <div class="actions">${full?`<time>${time(e.at)}</time>`:''}${e.read?'':btn('seen','Check','Mark read','link',`data-event="${e.id}"`)}</div></div>${compare(e)}</article>`;
 }
 function logs(){
-  const events=s.monitors.filter(matches).flatMap(m=>m.events.map(e=>({m,e}))).filter(({e})=>logFilter==='All changes'||!e.read).sort((a,b)=>b.e.at-a.e.at);
-  return events.map(({m,e})=>entry(m,e)).join('')||empty('Inbox',search?'No matching changes':logFilter==='Unread'?'You’re caught up':'No changes yet',search?'Search by monitor, category or website.':'Text changes will appear here after a successful check.');
+  const events=WT.activity(s.monitors,{search,state:logFilter,group:logGroup,days:Number(logDays)});
+  const filtered=!!(search.trim()||logGroup||Number(logDays)||logFilter!=='All changes');
+  const unread=events.filter(({e})=>!e.read).map(({e})=>e.id);
+  const markRead=$('[data-act=seenAll]');
+  markRead.disabled=!unread.length;
+  markRead.innerHTML=I('CheckCheck',17)+(filtered?'Mark shown read':'Mark all read');
+  markRead.dataset.events=JSON.stringify(unread);
+  $('#logCount').textContent=count(events.length,'change')+' · '+unread.length+' unread';
+  $('#resetLog').hidden=!filtered;
+  return events.map(({m,e})=>entry(m,e)).join('')||empty('Inbox',filtered?'No matching changes':'No changes yet',filtered?'Try another search, category or time range.':'Text changes will appear here after a successful check.');
 }
 function activity(){
-  main.innerHTML=`<div class="heading"><h1>Activity</h1>${btn('seenAll','CheckCheck','Mark all read','btn',WT.unread(s)?'':'disabled')}</div>
-    <section class="panel"><div class="tools">${searchbox('activity')}${select('logFilter',['All changes','Unread'],logFilter,'Filter activity','ListFilter')}</div><div id="results">${logs()}</div></section>`;
+  main.innerHTML=`<div class="heading"><h1>Activity</h1>${btn('seenAll','CheckCheck','Mark all read')}</div>
+    <section class="panel" aria-label="Change history">
+      <div class="tools logtools">${searchbox('activity')}
+      ${select('logFilter',['All changes','Unread','Read'],logFilter,'Filter activity','ListFilter')}
+      ${select('logGroup',[['','All categories'],...WT.groups],logGroup,'Activity category')}
+      ${select('logDays',[['0','All time'],['1','Last 24 hours'],['7','Last 7 days'],['30','Last 30 days']],logDays,'Activity time range')}
+      </div>
+      <div class="between logsummary"><span role="status" id="logCount"></span><button class="link" id="resetLog" data-act="resetLog">Clear filters</button></div>
+      <div id="results"></div>
+    </section>`;
+  $('#search').placeholder='Search monitors or saved text…';
+  $('#results').innerHTML=logs();
 }
 function settings(){
   const v=s.settings;
@@ -197,12 +215,14 @@ function details(m){
   const options=btn('edit','Pencil','Edit','btn small')+btn('pause',m.paused?'Play':'Pause',m.paused?'Resume':'Pause','btn small')+(m.paused?'':btn('check','RefreshCw',isBusy?'Checking…':'Check now','btn small primary',isBusy?'disabled':''));
   modal('Monitor details',`<div data-id="${m.id}"><div class="body">
     <div class="between"><div class="name">${nameCell(m)}</div>${status(m)}</div>
-    ${m.error?`<div class="errorbox">${esc(m.error)} ${m.error.startsWith('Site permission')?btn('grant','','Allow access','link'):''}</div>`:''}
+    ${m.error?`<div class="errorbox" role="status"><strong>${count(m.failures||1,'failed check')} in a row</strong>
+        <p>${esc(m.error)}</p><p>${esc(WT.recovery(m))}</p>
+        ${!m.paused&&m.error.startsWith('Site permission')?btn('grant','','Allow access','link'):''}</div>`:''}
     <div class="detailgrid"><div><span class="smallcap">Last successful check</span>${time(m.success)}</div><div><span class="smallcap">Next check</span>${m.paused?'Paused':demo?'Simulated on demand':next>Date.now()?time(next):'Due shortly'}</div>
     <div><span class="smallcap">Method</span>${m.mode==='public'?'Public page':'Open tab'} · ${cadence(m.interval)}</div>
     <div><span class="smallcap">Desktop alerts</span>${m.notify&&s.settings.desktop?'On':'Off'}</div>
     <div class="full"><span class="smallcap">Page URL</span>${other}</div><div class="full"><span class="smallcap">Selector</span><code>${esc(m.selector)}</code></div></div>
-    <div class="sample"><strong>Current text</strong>${esc(m.value)}</div><div class="actions">${options}${ib('delete','Trash2','Delete monitor')}</div>
+    <div class="sample"><strong>${m.error?'Last successful text':'Current text'}</strong>${esc(m.value)}</div><div class="actions">${options}${ib('delete','Trash2','Delete monitor')}</div>
     <div class="between"><h3>Change history</h3>${m.events.some(e=>!e.read)?btn('seenMonitor','CheckCheck','Mark all read','link'):''}</div>
     ${m.events.length?'':'<p class="hint">No changes saved for this monitor yet.</p>'}
     </div>${m.events.map(e=>entry(m,e,false)).join('')}</div>`,'',true);
@@ -246,25 +266,28 @@ async function reload(){
   if(dlg.open&&detailId)details(find(detailId));
 }
 function navigate(name,unread=false){
-  close();search='';filter='All statuses';logFilter=unread?'Unread':'All changes';tab=name;
+  close();search='';filter='All statuses';logFilter=unread?'Unread':'All changes';logGroup='';logDays='0';tab=name;
   render();window.scrollTo(0,0);
 }
-async function check(m){
+async function check(m,failedOnly=false){
   if(isBusy)return;
   isBusy=true;
   const view=detailId;
   if(view)details(m);else render();
   let result;
-  try{result=m?await request('check',{id:m.id}):await request('all')}
+  try{result=m?await request('check',{id:m.id}):await request(failedOnly?'retry':'all')}
   finally{isBusy=false;await reload()}
   if(m&&view&&dlg.open){
     if(!result.error&&detailId===view){
-      const label=document.createElement('p');label.className='note';label.textContent=result.changed?'Change detected. Compare the text below.':'Check complete. No text changes.';
+      const label=document.createElement('p');label.className='note';label.textContent=result.skipped?'Check skipped because the monitor changed.':
+        (result.recovered?'Monitoring recovered. ':'')+(result.changed?'Change detected. Compare the text below.':'Check complete. No text changes.')+
+        (result.alertFailed?' Desktop notification unavailable.':'');
       dlg.querySelector('.body').prepend(label);
     }
     return;
   }
   let message=m?(result.error||(result.skipped?'Monitor paused.':result.changed?'Change detected. Open Activity to compare.':'No text changes.')):`Checked ${count(result.count,'monitor')} · ${count(result.changes,'change')}${result.errors?' · '+result.errors+' failed':''}`;
+  if(result.recovered)message+=m?' Monitoring recovered.':' · '+result.recovered+' recovered';
   if(result.alertFailed)message+=' Desktop notification unavailable.';
   toast((demo?'Demo · ':'')+message,!!result.error);
 }
@@ -286,6 +309,11 @@ async function act(button){
     case 'edit':return edit(m);
     case 'open':return window.open(m.url,'_blank','noopener,noreferrer');
     case 'detail':return details(m);
+    case 'stat':
+      filter=filter===button.dataset.value?'All statuses':button.dataset.value;
+      search='';render();$('[data-act=stat][data-value="'+button.dataset.value+'"]').focus();return;
+    case 'resetLog':navigate('Activity');$('#search').focus();return;
+    case 'retry':return check(null,true);
     case 'errors':search='';filter='Needs attention';return render();
     case 'clearFilters':search='';filter='All statuses';return render();
     case 'pause':await request('pause',{id,paused:!m.paused});await reload();if(!dlg.open)toast(m.paused?'Monitor resumed.':'Monitor paused.');return;
@@ -294,7 +322,9 @@ async function act(button){
       return check(m);
     case 'all':return check();
     case 'check':return check(m);
-    case 'seen':case 'seenAll':case 'seenMonitor':
+    case 'seenAll':
+      await request('read',{events:JSON.parse(button.dataset.events)});return reload();
+    case 'seen':case 'seenMonitor':
       await request('read',{id,event:button.dataset.event});return reload();
     case 'delete':case 'reset':case 'clear':return confirmAction(action,m);
     case 'confirm':await request(button.dataset.command,{id});close();await reload();toast('Local data updated.');return;
@@ -315,9 +345,14 @@ dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClien
 main.addEventListener('input',e=>{if(e.target.id==='search'){search=e.target.value;$('#results').innerHTML=tab==='Activity'?logs():rows()}});
 main.addEventListener('change',e=>{
   const {name,value}=e.target;
-  if(name==='filter')filter=value;
+  if(name==='filter'){
+    filter=value;
+    for(const button of main.querySelectorAll('[data-act=stat]'))button.setAttribute('aria-pressed',String(filter===button.dataset.value));
+  }
   else if(name==='sort')sort=value;
   else if(name==='logFilter')logFilter=value;
+  else if(name==='logDays')logDays=value;
+  else if(name==='logGroup')logGroup=value;
   else return;
   $('#results').innerHTML=tab==='Activity'?logs():rows();
 });

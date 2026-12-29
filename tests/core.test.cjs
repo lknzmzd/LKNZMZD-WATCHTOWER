@@ -50,3 +50,35 @@ test('Localized before and after differences include deletions and insertions',(
   assert.deepEqual(WT.delta('The flat is available','The flat is now available')[1],['The flat is','now','available']);
   assert.deepEqual(WT.delta('a b c','a c')[0],['a','b','c']);
 });
+test('Activity combines text, category, read status and rolling time limits without changing history',()=>{
+  const m=make(),now=10*86400000;
+  WT.update(m,'New text',null,now-86400000,12,'a');
+  WT.update(m,'Final text',null,now,12,'b');
+  const other=WT.make({...input,group:'Other',name:'Another'},'Old text','x',now-2000);
+  WT.update(other,'New text',null,now-1000,12,'c');
+  const s={monitors:[m,other]};
+  const ids=q=>WT.activity(s.monitors,q,now).map(({e})=>e.id);
+  assert.deepEqual(ids({}),['b','c','a']);
+  assert.deepEqual(ids({search:' OLD TEXT ',state:'Unread',group:'Housing',days:1}),['a']);
+  assert.deepEqual(ids({search:'final'}),['b']);
+  assert.deepEqual(ids({search:'test.example',group:'Other'}),['c']);
+  assert.deepEqual(WT.activity([m],{days:1},now+1).map(({e})=>e.id),['b']);
+  const shown=ids({search:'old',group:'Housing'});
+  WT.update(m,'Just arrived',null,now+1,12,'d');
+  WT.mutate(s,{action:'read',events:shown});
+  WT.mutate(s,{action:'read',events:[]});
+  assert.deepEqual(ids({state:'Read'}),['a']);
+  assert.deepEqual(ids({state:'Unread'}),['d','b','c']);
+  assert.throws(()=>WT.mutate(s,{action:'read',events:'x'}));
+  assert.equal(WT.unread(s),3);
+});
+test('Recovery guidance distinguishes permissions, throttling, missing tabs and stale selectors',()=>{
+  const m=make();
+  assert.equal(WT.recovery(m),'');
+  for(const [error,action] of [['Site permission missing',/Allow access/],['HTTP 429.',/interval/],
+    ['HTTP 403.',/Open tab/],['Waiting for this exact page',/saved URL/],['Section missing',/selector/],
+    ['HTTP 503.',/server/],['Timeout',/last successful/]]){
+    assert.match(WT.recovery({...m,error}),action);
+    assert.match(WT.recovery({...m,error,paused:true}),/Resume/);
+  }
+});

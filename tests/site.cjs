@@ -9,6 +9,9 @@ const origin='https://watchtower.example';
 const csp=get('_headers').split('Content-Security-Policy: ')[1].split('\n')[0];
 const manifest=require('../extension/manifest.json');
 const zip=path.join(site,'downloads/Watchtower-Chrome.zip');
+assert.equal(require('../package.json').version,manifest.version,'Release versions must match');
+assert.ok(get('guide/index.html').includes('Watchtower '+manifest.version));
+assert.equal(JSON.parse(fs.readFileSync(path.join(root,'wrangler.jsonc'),'utf8')).assets.directory,'./public');
 assert.equal(JSON.parse(get('version.json')).version,manifest.version);
 const entries=execFileSync('unzip',['-Z1',zip],{encoding:'utf8'}).trim().split('\n');
 const files=fs.readdirSync(path.join(root,'extension'),{recursive:true}).filter(p=>fs.statSync(path.join(root,'extension',p)).isFile());
@@ -68,11 +71,35 @@ console.log('PASS every Chrome download file matches the release source');
     // The test page CSP disallows inline JS. Evaluate the packaged isolated-world hook as a test fixture.
     await p.evaluate(fs.readFileSync(path.join(root,'extension/website.js'),'utf8'));
     await p.locator('html[data-watchtower-connected=yes]').waitFor();
+    assert.ok(await p.locator('.connection').isVisible());
+    for(const width of [320,375,768,965,1195,1440]){
+      await p.setViewportSize({width,height:890});
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'connected header overflow '+width);
+    }
     await p.evaluate(()=>document.querySelector('[data-watchtower="dashboard"]').click());
     assert.deepEqual(await p.evaluate(()=>window.received.filter(k=>k!=='probe')),[]);
     await p.keyboard.press('Escape');
     for(const action of ['dashboard','new','activity','settings'])await p.locator(`[data-watchtower="${action}"]`).first().click();
     assert.deepEqual(await p.evaluate(()=>window.received.filter(k=>k!=='probe')),['dashboard','new','activity','settings']);
+    await p.evaluate(()=>{
+      window.chrome.runtime.sendMessage=()=>new Promise(resolve=>window.finishOldProbe=resolve);
+      window.dispatchEvent(new Event('focus'));
+      window.chrome.runtime.sendMessage=async()=>({data:{ok:true}});
+      window.dispatchEvent(new Event('focus'));
+      window.finishOldProbe({error:'Expired'});
+    });
+    assert.ok(await p.locator('.connection').isVisible(),'a stale probe cannot disconnect a newer session');
+    await p.evaluate(()=>{
+      window.chrome.runtime.sendMessage=async()=>({error:'Revoked'});
+      window.dispatchEvent(new Event('focus'));
+    });
+    await p.locator('header [data-connect]').waitFor();
+    assert.ok(await p.locator('.connection').isHidden());
+    await p.evaluate(()=>{
+      window.chrome.runtime.sendMessage=async()=>({data:{ok:true}});
+      window.dispatchEvent(new Event('pageshow'));
+    });
+    await p.locator('.connection').waitFor();
     await p.evaluate(()=>window.watchtowerWebsiteStop());
     assert.ok(await p.locator('header [data-connect]').isVisible());
     assert.deepEqual(errors,[]);

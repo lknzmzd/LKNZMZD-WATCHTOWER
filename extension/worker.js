@@ -80,34 +80,36 @@ async function read(m){
 async function notify(id,name){
   await chrome.notifications.create(id,{type:'basic',iconUrl:root+'icons/128.png',title:'Watchtower • Change detected',message:name+' changed. Open Watchtower to compare the text.',priority:0});
 }
-async function run(id,scheduled){
+async function run(id,scheduled,failedOnly){
   const m=(await load()).monitors.find(x=>x.id===id);
-  if(!m||m.paused||(scheduled&&WT.next(m)>Date.now()))return {skipped:true};
+  if(!m||m.paused||(failedOnly&&!m.error)||(scheduled&&WT.next(m)>Date.now()))return {skipped:true};
   let text,error;
   try{text=await read(m)} catch(e){error=e.message||'Unable to check this page.'}
   const result=await commit(s=>{
     const current=s.monitors.find(x=>x.id===id);
     if(!current||current.paused||current.revision!==m.revision) return {skipped:true};
+    const recovered=!!current.error&&!error;
     const changed=WT.update(current,text,error,Date.now(),s.settings.keep,uid());
-    return {changed,error,alert:changed&&current.notify&&s.settings.desktop};
+    return {changed,error,recovered,alert:changed&&current.notify&&s.settings.desktop};
   });
   if(result.alert) {
     try{await notify(id,m.name)}catch{result.alertFailed=true}
   }
   return result;
 }
-function check(id,scheduled=false){
-  if(!inProgress.has(id))inProgress.set(id,run(id,scheduled).finally(()=>inProgress.delete(id)));
+function check(id,scheduled=false,failedOnly=false){
+  if(!inProgress.has(id))inProgress.set(id,run(id,scheduled,failedOnly).finally(()=>inProgress.delete(id)));
   return inProgress.get(id);
 }
-async function batch(scheduled){
-  const list=(await load()).monitors.filter(m=>!m.paused&&(!scheduled||WT.next(m)<=Date.now()));
+async function batch(scheduled,failedOnly=false){
+  const list=(await load()).monitors.filter(m=>!m.paused&&(!failedOnly||m.error)&&(!scheduled||WT.next(m)<=Date.now()));
   const results=[];
   async function lane(){
-    while(list.length)results.push(await check(list.shift().id,scheduled));
+    while(list.length)results.push(await check(list.shift().id,scheduled,failedOnly));
   }
   await Promise.all([lane(),lane(),lane()]);
-  return {count:results.filter(x=>!x.skipped).length,changes:results.filter(x=>x.changed).length,errors:results.filter(x=>x.error).length,alertFailed:results.some(x=>x.alertFailed)};
+  return {count:results.filter(x=>!x.skipped).length,changes:results.filter(x=>x.changed).length,
+    recovered:results.filter(x=>x.recovered).length,errors:results.filter(x=>x.error).length,alertFailed:results.some(x=>x.alertFailed)};
 }
 async function dashboard(hash=''){await chrome.tabs.create({url:root+'index.html'+hash})}
 const webId='wt-companion';
@@ -196,6 +198,7 @@ async function handle(q,sender){
     }
     case 'check':return check(q.id);
     case 'all':return batch(false);
+    case 'retry':return batch(false,true);
     case 'test':return notify('test','Sample section');
     case 'edit':case 'pause':case 'clear':case 'read':case 'settings':case 'delete':
       return commit(async s=>{

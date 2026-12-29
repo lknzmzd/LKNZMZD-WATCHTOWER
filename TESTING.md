@@ -4,7 +4,7 @@
 
 The Node tests cover the comparison engine, URL and size checks, backoff, stored snapshots, read state, access handling, scheduled work, notification requests and stale checks. Worker tests supply fake Chrome APIs and synthetic responses.
 
-The browser suite uses headless Chromium. It exercises the demo and its controls across eight widths, the real picker on a test document, the parser, dashboard draft handling, popup requests and the local fixture. Browser API calls are simulated. The build environment blocked a full Chrome launch at process startup. A native extension install, grant dialog, operating-system notification delivery and real alarm timing remain unverified.
+The browser suite uses headless Chromium. It exercises the demo and its controls across eight widths, the real picker on a test document, the parser, dashboard draft handling, popup requests and the local fixture. Browser API calls are simulated. A native extension install, grant dialog, operating-system notification delivery and real alarm timing remain unverified.
 
 ## Repeat the automated checks
 
@@ -20,6 +20,14 @@ node tests/browser.cjs
 
 To use an existing compatible Chromium executable, set the CHROMIUM environment variable to its full path before running the browser suite.
 
+With those dependencies in place, run `npm run verify` to test the monitoring logic, build all packages, exercise the dashboard and website, and compare the downloadable ZIP against the extension files. This command runs locally and does not deploy.
+
+## Checks for 1.2
+
+1. Select the paused count in the demo. Select it again to restore the full list. Filter Activity to unread shopping updates in the last day and search for “delivery tomorrow”. Mark the displayed entry read and clear the filters. Other unread entries should remain.
+2. With two active monitors, close just one required Open tab page. Run Check all, inspect the failed monitor and verify its last good text. Reopen the URL and choose Retry failed. Only the failed monitor should be checked. Pause it and verify that it is skipped.
+3. Pair an HTTPS site, disconnect it in a second tab and return to the first tab. Check that the connection indicator clears and the pairing instructions become available.
+
 ## Five-minute Chrome smoke test
 
 1. Load the extracted extension as explained in the README. Check that the dashboard starts empty. In **Settings**, click **Test notification** and confirm the system banner appears.
@@ -30,7 +38,7 @@ To use an existing compatible Chromium executable, set the CHROMIUM environment 
 6. Reopen the bookstore URL and create a separate **Open tab** monitor on the same stock section. Click **Toggle stock in this tab** on the bookstore page. Run **Check now** on the Open tab monitor. Verify it captures the new text. Close the tab and check again. It should report a missing tab and retain the last successful text.
 7. Test pause and resume. Delete both test monitors, review the site grant in Chrome and press Ctrl+C in the terminal to stop the server.
 
-## Website and pairing tests for 1.1
+## Website and pairing tests for 1.2
 
 Run these commands from the repository root using Node 22 or later after installing the browser test dependencies above.
 

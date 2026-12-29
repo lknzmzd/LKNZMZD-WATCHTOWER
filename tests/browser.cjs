@@ -13,7 +13,7 @@ const source=name=>fs.readFileSync(src(name),'utf8');
     const errors=[],network=[];
     p.on('pageerror',e=>errors.push(String(e)));
     p.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url())});
-    await p.goto(url('dist/LKNZMZD-Watchtower-1.1.0-Demo.html'));
+    await p.goto(url('dist/LKNZMZD-Watchtower-'+require('../extension/manifest.json').version+'-Demo.html'));
     const click=async text=>p.getByRole('button',{name:text,exact:true}).first().click();
     const modalClick=async text=>p.locator('dialog').getByRole('button',{name:text,exact:true}).click();
     const n=()=>p.locator('.row.item').count();
@@ -23,6 +23,26 @@ const source=name=>fs.readFileSync(src(name),'utf8');
       await p.setViewportSize({width,height:900});
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'layout overflow at '+width);
     }
+    await click('Paused 1');assert.equal(await n(),1);
+    await click('Paused 1');assert.equal(await n(),7);
+    await click('Unread changes 3');assert.equal(await n(),3);
+    await click('Monitors');
+    await click('Activity');
+    await p.selectOption('[name=logGroup]','Shopping');
+    await p.selectOption('[name=logFilter]','Unread');
+    await p.selectOption('[name=logDays]','1');
+    await p.fill('#search','delivery tomorrow');
+    assert.equal(await p.locator('.entry').count(),1);
+    for(const width of [320,390,720,860,1024,1440]){
+      await p.setViewportSize({width,height:900});
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'activity overflow at '+width);
+    }
+    await click('Mark shown read');
+    assert.equal(await p.locator('.entry').count(),0);
+    await click('Clear filters');
+    assert.equal(await p.locator('[data-act=seen]').count(),2);
+    await click('Settings');await click('Reset demo');await modalClick('Reset demo');await click('Monitors');
+    console.log('PASS Quick filters, scoped read state, snapshot text, category and time range');
     await p.locator('#search').fill('Berlin');assert.equal(await n(),2);
     await p.locator('#search').fill('');await p.selectOption('[name=filter]','Paused');assert.equal(await n(),1);
     await click('Resume City announcements');assert.equal(await n(),0);
