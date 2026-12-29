@@ -32,7 +32,7 @@ function error(message){el('error').hidden=false;el('error').textContent=message
 
 async function companion(tab){
   const origin=new URL(tab.url).origin;
-  if(!origin.startsWith('https://'))return;
+  if(!origin.startsWith('https://')||new URL(tab.url).port)return;
   const [page]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>!!document.querySelector('meta[name="watchtower-companion"][content="1"]')});
   if(!page?.result)return;
   const {data:paired}=await chrome.runtime.sendMessage({action:'companion'});

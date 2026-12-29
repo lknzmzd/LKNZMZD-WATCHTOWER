@@ -55,6 +55,32 @@ const WT = (() => {
     return m.checked+Math.min(delay,1440)*60000;
   }
   function unread(s){return s.monitors.reduce((n,m)=>n+m.events.filter(e=>!e.read).length,0)}
+  function activity(monitors,{search='',state='',group='',days=0},now=Date.now()){
+    const query=search.trim().toLowerCase();
+    const since=days?now-Number(days)*86400000:-Infinity;
+    const contains=value=>value.toLowerCase().includes(query);
+    const entries=[];
+    for(const m of monitors){
+      if(group&&m.group!==group)continue;
+      const match=!query||[m.name,m.url,m.group].some(contains);
+      for(const e of m.events){
+        if(e.at<since||(state==='Unread'&&e.read)||(state==='Read'&&!e.read))continue;
+        if(match||contains(e.before)||contains(e.after))entries.push({m,e});
+      }
+    }
+    return entries.sort((a,b)=>b.e.at-a.e.at);
+  }
+  function recovery(m){
+    if(!m.error)return '';
+    if(m.paused)return 'Resume this monitor before retrying.';
+    if(/^Site permission/.test(m.error))return 'Check the hostname below, then choose Allow access to retry.';
+    if(/^Waiting|page changed/i.test(m.error))return 'Open the saved URL in this profile, wait for it to load, then choose Check now.';
+    if(/^HTTP 429/.test(m.error))return 'The site is limiting requests. Increase the interval in Edit and wait for the next check.';
+    if(/^HTTP (401|403)/.test(m.error))return 'The site refused the public request. If you have access, open the page and set up an Open tab monitor.';
+    if(/^HTTP 5/.test(m.error))return 'The server reported a problem. Wait for the next scheduled check or retry later.';
+    if(/section|selector/i.test(m.error))return 'Review the saved selector on the page. If the layout changed, select a new section and verify its baseline before deleting this monitor.';
+    return 'Check that the saved URL loads, then try Check now. Your last successful text is still saved.';
+  }
   function delta(a,b) {
     const x=a.split(' '), y=b.split(' ');
     let i=0, j=0;
@@ -76,7 +102,10 @@ const WT = (() => {
       case 'pause': m.paused=!!q.paused; m.revision++; break;
       case 'delete': s.monitors=s.monitors.filter(x=>x!==m); break;
       case 'read':
-        for(const target of m?[m]:s.monitors) for(const e of target.events) if(!q.event||q.event===e.id)e.read=true;
+        // A filtered view may be stale. Leave newly arrived and hidden events unread.
+        if(q.events!==undefined&&!Array.isArray(q.events))throw Error('Invalid event selection.');
+        for(const target of m?[m]:s.monitors) for(const e of target.events)
+          if((!q.event||q.event===e.id)&&(!q.events||q.events.includes(e.id)))e.read=true;
         break;
       case 'clear': for(const target of s.monitors) target.events=[]; break;
       case 'settings':
@@ -87,6 +116,6 @@ const WT = (() => {
     }
     return s;
   }
-  return {fields,options,url,origin,intervals,groups,defaults,sample,make,update,next,unread,mutate,delta};
+  return {fields,options,url,origin,intervals,groups,defaults,sample,make,update,next,unread,mutate,delta,activity,recovery};
 })();
 if(typeof module!=='undefined') module.exports=WT;
