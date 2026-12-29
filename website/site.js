@@ -17,9 +17,24 @@ function pair(){if(!dialog.open)dialog.showModal()}
 for(const el of document.querySelectorAll('[data-connect]'))el.onclick=pair;
 for(const el of document.querySelectorAll('[data-watchtower]'))el.onclick=pair;
 q('#dismiss').onclick=()=>dialog.close();
-document.addEventListener('watchtower-link',()=>{if(document.documentElement.dataset.watchtowerConnected==='yes')dialog.close()});
+const secure=location.protocol==='https:'&&!location.port;
+const connection=document.createElement('span');
+connection.className='connection';
+connection.setAttribute('role','status');
+q('header [data-watchtower]').before(connection);
+function updateConnection(){
+  const linked=document.documentElement.dataset.watchtowerConnected==='yes';
+  connection.textContent=linked?'Connected':'';
+  connection.hidden=!linked;
+  if(linked&&dialog.open)dialog.close();
+}
+document.addEventListener('watchtower-link',updateConnection);
 document.addEventListener('watchtower-unavailable',pair);
-if(location.protocol!=='https:')q('#secure').hidden=false;
+updateConnection();
+if(!secure){
+  q('#secure').hidden=false;
+  q('#secure').textContent='Open this site over HTTPS on the standard port (443) to pair with Chrome.';
+}
 q('#menu').onclick=()=>{
   const show=q('#menu').getAttribute('aria-expanded')!=='true';
   q('#menu').setAttribute('aria-expanded',String(show));q('#nav').classList.toggle('expanded',show);
