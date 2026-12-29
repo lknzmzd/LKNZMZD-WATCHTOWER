@@ -1,4 +1,4 @@
-# Deploy Watchtower 1.1.0
+# Deploy Watchtower 1.2.0
 
 This project serves a static website on Cloudflare. Chrome continues to schedule and compare snapshots locally. Neither a database nor a server with access to monitored pages is required.
 
@@ -19,6 +19,8 @@ This project serves a static website on Cloudflare. Chrome continues to schedule
 | Deploy command | `npx wrangler@4.176.0 deploy` |
 | Static assets | `./public` from `wrangler.jsonc` |
 | Required app secrets and bindings | None |
+
+No separate output directory is needed for Workers. The deploy command runs the build in `wrangler.jsonc`. For a local preview build, `npm run build:site` runs the same script. The full `npm run build` command also creates release packages and needs zip and unzip.
 
 Use **Settings → Builds → Connect** for an existing Watchtower Worker. The Worker name must match the configuration. Select only the Watchtower repository when granting access. For the original repository, use the GitHub import route above. The generic [Deploy to Cloudflare template](https://deploy.workers.cloudflare.com/?url=https://github.com/lknzmzd/LKNZMZD-WATCHTOWER) can create a separate copy for other accounts.
 
@@ -43,7 +45,7 @@ The build only uses Node core modules. It creates the static files, a demo with 
 
 ## Verify the production release
 
-1. Open the assigned address over HTTPS and check `/version.json` for `1.1.0`.
+1. Open the assigned address over HTTPS and check `/version.json` for `1.2.0`.
 2. Verify `/guide/`, `/demo/`, `/privacy/`, `/cloudflare/` and the ZIP at `/downloads/Watchtower-Chrome.zip`. A missing path should show the custom 404.
 3. Download and extract the ZIP. Existing users should copy the updated files into their original unpacked folder and use **Reload** in Chrome to preserve existing monitors. For a new installation open `chrome://extensions`, enable Developer mode and use **Load unpacked**.
 4. In the same profile open the deployed home page. Click **Connect extension**, then the Watchtower toolbar icon. Verify the hostname, choose **Connect this website** and approve access. The site should switch to **Open dashboard**. Test **New monitor**, **View activity** and **Settings**. No monitor should be added until you complete its setup inside Chrome.
@@ -51,7 +53,7 @@ The build only uses Node core modules. It creates the static files, a demo with 
 
 ## Custom hostname and rollback
 
-After verifying the assigned URL, choose an unused hostname under **Settings → Domains & Routes → Add → Custom Domain**. A possible name is `watchtower.lknzmzd.com` if you control that zone and the name is free. Check DNS first. Do not remove any existing service. Wait for the certificate and verify HTTPS. Pair again on the final hostname. Only one HTTPS origin on the standard port can be paired at once.
+After verifying the assigned URL, choose an unused hostname under **Settings → Domains & Routes → Add → Custom Domain**. The recommended hostname is `watchtower.lknzmzd.xyz` if the zone is active in your account and the name is available. Check DNS first. Do not remove any existing service. Wait for the certificate and verify HTTPS. Pair again on the final hostname. Only one HTTPS origin on the standard port can be paired at once.
 
 For a faulty release, open the Worker’s **Deployments** tab and roll back to the last working version. Revert the faulty Git change on `main` before the next build. Website rollback does not change installed extension files. Keep a clean copy of the previous release before upgrading and test the extension separately.
 
