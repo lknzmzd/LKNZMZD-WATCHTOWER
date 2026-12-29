@@ -118,3 +118,34 @@ test('Companion accepts trusted screen shortcuts, rejects data reads, frames and
   assert.equal(h.granted,false);assert.equal(registered.length,0);
   await assert.rejects(h.call(link('dashboard'),web),/not connected/);
 });
+test('Retry only active failures, deduplicate concurrent requests and restore normal timing',async()=>{
+  const h=setup(),id=await h.add(),paused=await h.add({selector:'#paused'});
+  await h.add({selector:'#healthy'});
+  h.status=503;
+  for(const target of [id,id,paused])await h.call({action:'check',id:target});
+  await h.call({action:'pause',id:paused,paused:true});
+  const get=key=>h.chrome.storage.local.data.workspace.monitors.find(m=>m.id===key);
+  assert.equal(get(id).failures,2);
+  assert.equal(get(id).value,'Stock 1');
+  const start=h.requests.length;
+  h.status=200;h.text='Stock 4';
+  const [result]=await Promise.all([h.call({action:'retry'}),h.call({action:'retry'})]);
+  assert.equal(result.count,1);assert.equal(result.recovered,1);assert.equal(result.changes,1);
+  assert.equal(h.requests.length,start+1);assert.equal(h.notifications.length,1);
+  assert.equal(get(id).failures,0);assert.equal(get(id).events[0].before,'Stock 1');
+  assert.equal(get(paused).value,'Stock 1');assert.equal(get(paused).failures,1);
+  assert.equal((await h.call({action:'retry'})).count,0);
+  assert.equal(h.requests.length,start+1);
+});
+test('Retry respects a revoked grant and recovery without a change sends no alert',async()=>{
+  const h=setup(),id=await h.add();
+  h.granted=false;
+  await h.call({action:'check',id});
+  assert.equal((await h.call({action:'retry'})).errors,1);
+  assert.equal(h.requests.length,1);
+  h.granted=true;
+  const result=await h.call({action:'retry'});
+  assert.equal(result.recovered,1);assert.equal(result.changes,0);
+  assert.equal(h.monitor().error,'');assert.equal(h.notifications.length,0);
+  await assert.rejects(h.call({action:'website',command:'retry'},{id:'watchtower',tab:{},frameId:0,url:h.url}),/not connected/);
+});
