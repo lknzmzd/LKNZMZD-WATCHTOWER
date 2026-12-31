@@ -1,0 +1,24 @@
+name: SEO build verification
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test and build public site
+        run: npm test && npm run build:site
+      - name: Check generated SEO assets
+        run: |
+          test -f public/index.html
+          test -f public/robots.txt
+          test -f public/sitemap.xml
+          grep -F 'https://watchtower.lknzmzd.com/' public/index.html
+          grep -F 'Ilkin Azimzade' public/index.html
+          grep -F 'https://watchtower.lknzmzd.com/sitemap.xml' public/robots.txt
+          grep -F '<loc>https://watchtower.lknzmzd.com/</loc>' public/sitemap.xml
