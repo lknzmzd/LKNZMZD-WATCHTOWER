@@ -34,7 +34,7 @@ function page(section,title){
 <a class="textlink" href="${prefix}guide/">Full setup instructions <i data-icon="ArrowRight"></i></a></dialog>
 <script src="${prefix}assets/icons.js"></script><script src="${prefix}site.js"></script></body></html>`;
   const template=get('website/'+section+'.html');
-  put(section==='index'||section==='404'?section+'.html':section+'/index.html',template.replace('{{head}}',()=>head).replace('{{foot}}',()=>foot).replaceAll('{{version}}',version).replaceAll('{{repo}}',repo));
+  put(section==='index'||section==='404'?section+'.html':section+'/index.html',(section==='index'?lknzmzdPublicSeo(template.replace('{{head}}',()=>head)):template.replace('{{head}}',()=>head)).replace('{{foot}}',()=>foot).replaceAll('{{version}}',version).replaceAll('{{repo}}',repo));
 }
 // Deterministic, dependency-free ZIP for the web download, using Node 22+.
 function chromeZip(){
@@ -65,5 +65,17 @@ for(const file of ['style.css','icons.js','app.js','core.js','coast.svg','icons/
 copy('tools/demo.js','demo/demo.js');
 put('demo/index.html',get('extension/index.html').replace('src="app.js"','src="demo.js"></script><script src="app.js"').replace('<body>','<body><a class="link" style="display:block;text-align:center;padding:9px" href="../">← Back to Watchtower</a>').replace('<title>Watchtower','<title>Demo · Watchtower'));
 put('downloads/Watchtower-Chrome.zip',chromeZip());
+put('robots.txt',"User-agent: *\nAllow: /\nSitemap: https://watchtower.lknzmzd.com/sitemap.xml\n");
+put('sitemap.xml',"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://watchtower.lknzmzd.com/</loc></url>\n</urlset>\n");
 put('version.json',JSON.stringify({name:'LKNZMZD Watchtower',version}));
 console.log('Prepared website and unpacked extension download for Watchtower '+version);
+
+
+// Public homepage metadata; never applied to demo, private, or workspace routes.
+function lknzmzdPublicSeo(html) {
+  const head = html.split(/<\/head>/i)[0];
+  const tags = [["name","author","Ilkin Azimzade"],["name","description","Watch a section of a webpage and see when its text changes. A LKNZMZD project by Ilkin Azimzade."],["property","og:type","website"],["property","og:site_name","LKNZMZD"],["property","og:title","LKNZMZD Watchtower"],["property","og:description","Watch a section of a webpage and see when its text changes. A LKNZMZD project by Ilkin Azimzade."],["property","og:url","https://watchtower.lknzmzd.com/"],["name","twitter:card","summary"],["name","twitter:title","LKNZMZD Watchtower"],["name","twitter:description","Watch a section of a webpage and see when its text changes. A LKNZMZD project by Ilkin Azimzade."]];
+  const additions = tags.filter(([key, name]) => !new RegExp('\\b' + key + '\\s*=\\s*["\\\']' + name + '["\\\']', 'i').test(head)).map(([key, name, value]) => '<meta ' + key + '="' + name + '" content="' + value + '">');
+  if (!/\brel\s*=\s*["']canonical["']/i.test(head)) additions.push("<link rel=\"canonical\" href=\"https://watchtower.lknzmzd.com/\">");
+  return html.replace(/<\/head>/i, () => additions.join('\n') + '\n</head>');
+}
